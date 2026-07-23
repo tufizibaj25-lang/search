@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIECC 二手车信息服务平台 - 权威信息查询中心</title>
+    <style>
+        :root {
+            --primary-color: #0042a5;
+            --primary-gradient: linear-gradient(135deg, #0042a5 0%, #002266 100%);
+            --accent-color: #c89551;
+            --bg-color: #f4f6fb;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --card-shadow: 0 10px 30px rgba(0, 34, 102, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 顶栏 */
+        .site-header {
+            width: 100%;
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .ciecc-logo-svg {
+            width: 40px;
+            height: 40px;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .header-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .page-wrapper {
+            width: 100%;
+            max-width: 1200px;
+            padding: 40px 20px;
+            flex: 1;
+        }
+
+        /* View 视图切换 */
+        .view-page {
+            display: none;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .view-page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ================= 1. 首页搜索板块 ================= */
+        .search-hero {
+            background: #ffffff;
+            padding: 48px 40px;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            text-align: center;
+            max-width: 780px;
+            margin: 40px auto 0;
+        }
+
+        .brand-title {
+            font-size: 30px;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+        }
+
+        .brand-subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 32px;
+        }
+
+        .tab-menu {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            border-bottom: 2px solid #edf2f7;
+            margin-bottom: 32px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            padding: 12px 16px;
+            cursor: pointer;
+            color: var(--text-muted);
+            position: relative;
+        }
+
+        .tab-btn.active {
+            color: var(--primary-color);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--primary-color);
+        }
+
+        .search-box {
+            display: flex;
+            box-shadow: 0 4px 20px rgba(0, 66, 165, 0.08);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .search-input {
+            flex: 1;
+            height: 56px;
+            padding: 0 24px;
+            font-size: 15px;
+            border: 2px solid #cbd5e1;
+            border-right: none;
+            border-radius: 12px 0 0 12px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .search-btn {
+            width: 140px;
+            height: 56px;
+            background: var(--primary-gradient);
+            color: #ffffff;
+            border: none;
+            border-radius: 0 12px 12px 0;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .search-tip {
+            font-size: 13px;
+            color: #94a3b8;
+            text-align: left;
+        }
+
+        .error-toast {
+            display: none;
+            margin-top: 20px;
+            padding: 14px;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        /* 通用导航条 */
+        .nav-back-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: var(--text-dark);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-back:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        /* ================= 2. 完整保留的企业信用展示页 ================= */
+        .cert-carousel-section {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 40px 20px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 32px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .carousel-container {
+            position: relative;
+            height: 380px;
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1000px;
+        }
+
+        .carousel-card {
+            position: absolute;
+            width: 520px;
+            height: 330px;
+            transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            border-radius: 8px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            background: #ffffff;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* 3D 轮播三种层次状态 */
+        .carousel-card.center {
+            z-index: 3;
+            transform: translateX(0) scale(1.05);
+            opacity: 1;
+        }
+
+        .carousel-card.left {
+            z-index: 2;
+            transform: translateX(-240px) scale(0.85) rotateY(15deg);
+            opacity: 0.75;
+            filter: brightness(0.95);
+        }
+
+        .carousel-card.right {
+            z-index: 2;
+            transform: translateX(240px) scale(0.85) rotateY(-15deg);
+            opacity: 0.75;
+            filter: brightness(0.95);
+        }
+
+        /* 牌匾/纸质证书卡片内部样式 */
+        .plaque-style {
+            width: 100%;
+            height: 100%;
+            border: 14px solid #5c1106;
+            background: linear-gradient(135deg, #dfb15b 0%, #bd8c32 50%, #e6be6d 100%);
+            padding: 16px;
+            box-sizing: border-box;
+            color: #2b1500;
+        }
+
+        .plaque-inner {
+            width: 100%;
+            height: 100%;
+            border: 2px solid #8b5a1a;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .paper-style {
+            width: 100%;
+            height: 100%;
+            border: 8px solid #c89551;
+            background: #fffdf9;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .carousel-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 46px;
+            height: 46px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 10;
+            font-size: 20px;
+            color: var(--primary-color);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+
+        .carousel-btn:hover {
+            background: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .carousel-btn.prev { left: 10px; }
+        .carousel-btn.next { right: 10px; }
+
+        .carousel-indicators {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 20px;
+        }
+
+        .indicator-item {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .indicator-item.active {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        .indicator-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 3px;
+            background: var(--primary-color);
+            border-radius: 2px;
+        }
+
+        /* 企业全量信息网格排版 */
+        .company-detail-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 900px) {
+            .company-detail-grid { grid-template-columns: 1fr; }
+        }
+
+        .detail-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .section-h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary-color);
+            border-left: 4px solid var(--primary-color);
+            padding-left: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+        }
+
+        .info-table td {
+            padding: 12px 14px;
+            font-size: 14px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .info-table td.label {
+            color: var(--text-muted);
+            width: 110px;
+            background-color: #f8fafc;
+            font-weight: 500;
+        }
+
+        .info-table td.value {
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+
+        .desc-p {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #334155;
+            margin-bottom: 16px;
+            text-align: justify;
+        }
+
+        .tag-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .tag-pill {
+            background: #eff6ff;
+            color: var(--primary-color);
+            border: 1px solid #bfdbfe;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* ================= 3. 完美还原真实样式的培训证书展示页 ================= */
+        .cert-display-section {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 40px 20px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .cert-section-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin-bottom: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* 真实的 CIECC 证书仿真纸张 */
+        .real-cert-paper {
+            width: 480px;
+            height: 680px;
+            background: #ffffff;
+            border: 12px solid #2b5797;
+            padding: 24px;
+            margin: 0 auto;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.15);
+            position: relative;
+            box-sizing: border-box;
+            background-image: radial-gradient(#dce6f2 1px, transparent 0);
+            background-size: 12px 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .cert-inner-frame {
+            border: 2px solid #2b5797;
+            height: 100%;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .cert-top-no {
+            width: 100%;
+            text-align: left;
+            font-size: 11px;
+            color: #333;
+            font-family: monospace;
+            font-weight: bold;
+        }
+
+        .cert-header-logo {
+            width: 44px;
+            height: 44px;
+            margin-top: 10px;
+        }
+
+        .cert-agency-name {
+            font-size: 15px;
+            font-weight: 800;
+            color: #1a1a1a;
+            letter-spacing: 1px;
+            margin-top: 6px;
+        }
+
+        .cert-main-title {
+            font-size: 38px;
+            font-weight: 900;
+            color: #1a1a1a;
+            letter-spacing: 12px;
+            margin: 20px 0 10px 12px;
+            font-family: "SimSun", "Songti SC", serif;
+        }
+
+        .cert-issue-date {
+            width: 100%;
+            text-align: right;
+            font-size: 12px;
+            color: #333;
+            margin-bottom: 24px;
+            padding-right: 10px;
+        }
+
+        .cert-main-content {
+            font-size: 15px;
+            line-height: 2.2;
+            color: #222;
+            text-align: justify;
+            text-indent: 2em;
+            padding: 0 10px;
+            font-family: "SimSun", "Songti SC", serif;
+        }
+
+        .cert-highlight-text {
+            font-weight: bold;
+            padding: 0 4px;
+        }
+
+        .cert-bottom-row {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: auto;
+            padding: 0 10px 10px 10px;
+            position: relative;
+        }
+
+        .cert-qr-box {
+            width: 80px;
+            height: 80px;
+            border: 1px solid #ccc;
+            padding: 4px;
+            background: #fff;
+        }
+
+        .cert-qr-box img {
+            width: 100%;
+            height: 100%;
+        }
+
+        .cert-red-seal {
+            width: 120px;
+            height: 120px;
+            border: 3px solid #e02424;
+            border-radius: 50%;
+            color: #e02424;
+            position: absolute;
+            right: 0px;
+            bottom: -10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform: rotate(-8deg);
+            opacity: 0.9;
+            pointer-events: none;
+        }
+
+        .seal-star {
+            font-size: 20px;
+            line-height: 1;
+            margin: 2px 0;
+        }
+
+        .seal-text-top {
+            font-size: 10px;
+            font-weight: bold;
+            transform: scale(0.85);
+            text-align: center;
+        }
+
+        .seal-text-bottom {
+            font-size: 11px;
+            font-weight: bold;
+            margin-top: 2px;
+            border-top: 1px solid #e02424;
+            padding-top: 1px;
+        }
+
+        .trainee-profile-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: var(--card-shadow);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="site-header">
+        <div class="header-logo" onclick="showView('search-view')">
+            <svg class="ciecc-logo-svg" viewBox="0 0 100 100" fill="none">
+                <circle cx="50" cy="50" r="44" stroke="#0042a5" stroke-width="7"/>
+                <ellipse cx="50" cy="50" rx="44" ry="20" stroke="#0042a5" stroke-width="6"/>
+                <ellipse cx="50" cy="50" rx="20" ry="44" stroke="#0042a5" stroke-width="6"/>
+                <line x1="6" y1="50" x2="94" y2="50" stroke="#0042a5" stroke-width="7"/>
+            </svg>
+            <div>
+                <div class="header-title">CIECC 二手车信息服务平台</div>
+                <div class="header-sub">中国国际电子商务中心 · 赛克数据</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-wrapper">
+
+        <!-- ================= 1. 首页搜索板块 ================= -->
+        <section id="search-view" class="view-page active">
+            <div class="search-hero">
+                <h1 class="brand-title"></h1>
+                <p class="brand-subtitle"></p>
+
+                <div class="tab-menu">
+                    <button class="tab-btn active" onclick="switchTab('credit')">企业信用证书查询</button>
+                    <button class="tab-btn" onclick="switchTab('training')">培训证书编号查询</button>
+                </div>
+
+                <div id="credit-form">
+                    <div class="search-box">
+                        <input type="text" id="creditInput" class="search-input" placeholder="请输入信用证书企业全称（测试：示例二手车有限公司）">
+                        <button class="search-btn" onclick="handleSearch('credit')">查 询</button>
+                    </div>
+                    <p class="search-tip"></p>
+                </div>
+
+                <div id="training-form" style="display: none;">
+                    <div class="search-box">
+                        <input type="text" id="trainingInput" class="search-input" placeholder="请输入培训证书编号（测试：T12022001977）">
+                        <button class="search-btn" onclick="handleSearch('training')">查 询</button>
+                    </div>
+                    <p class="search-tip"></p>
+                </div>
+
+                <div id="errorToast" class="error-toast"></div>
+            </div>
+        </section>
+
+        <!-- ================= 2. 完整保留的企业信用展示页 ================= -->
+        <section id="credit-result-view" class="view-page">
+            <div class="nav-back-bar">
+                <button class="btn-back" onclick="showView('search-view')">← 返回重新查询</button>
+                <span style="font-size: 13px; color: var(--text-muted);">CIECC 数据核验核准状态：<strong style="color:#16a34a;">已核真 (有效期内)</strong></span>
+            </div>
+
+            <!-- 立体 3D 证书轮播区 -->
+            <div class="cert-carousel-section">
+                <div class="carousel-container">
+                    <button class="carousel-btn prev" onclick="moveCarousel(-1)">❮</button>
+                    
+                    <!-- 卡片 1：汽车流通企业信用评价 -->
+                    <div class="carousel-card left" id="card-0" onclick="setCarousel(0)">
+                        <div class="paper-style">
+                            <div style="font-size: 18px; font-weight: 800; color: #0042a5;">汽车流通企业信用评价</div>
+                            <div style="font-size: 11px; color: #94a3b8;">CREDIT EVALUATION OF AUTOMOBILE CIRCULATION ENTERPRISES</div>
+                            <div style="font-size: 12px; line-height: 1.6; text-align: left; margin: 10px 0;">
+                                经综合评定，该企业在汽车流通领域的守信履约能力、财务健康度、服务满意度等级为 <strong>AAA 级</strong>。
+                            </div>
+                            <div style="font-size: 11px; color: #64748b;">发证单位：中国国际电子商务中心</div>
+                        </div>
+                    </div>
+
+                    <!-- 卡片 2：汽车流通企业信用认证 (主牌匾) -->
+                    <div class="carousel-card center" id="card-1" onclick="setCarousel(1)">
+                        <div class="plaque-style">
+                            <div class="plaque-inner">
+                                <div style="width:36px; height:36px; background:#dc2626; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:18px;">信</div>
+                                <div style="font-size: 22px; font-weight: 900; letter-spacing: 2px;">汽车流通企业信用认证</div>
+                                <div style="font-size: 10px; letter-spacing: 1px;">CREDIT CERTIFICATION OF AUTOMOBILE CIRCULATION ENTERPRISES</div>
+                                <div style="font-size: 12px; margin: 8px 0;" id="plaque-company-name">企业名称：--</div>
+                                <div style="font-size: 11px; line-height: 1.4;">
+                                    证书编号：<span id="plaque-cert-no">--</span><br>
+                                    有效期限：2026年01月01日 至 2029年01月01日
+                                </div>
+                                <div style="font-size: 11px; font-weight: bold; margin-top: 4px;">中国国际电子商务中心</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 卡片 3：信用示范单位证书 -->
+                    <div class="carousel-card right" id="card-2" onclick="setCarousel(2)">
+                        <div class="paper-style">
+                            <div style="font-size: 18px; font-weight: 800; color: #0042a5;">信用示范单位证书</div>
+                            <div style="font-size: 11px; color: #94a3b8;">CREDIT DEMONSTRATION ENTERPRISE</div>
+                            <div style="font-size: 12px; line-height: 1.6; text-align: left; margin: 10px 0;">
+                                该企业已正式纳入 CIECC 全国二手车流通信用体系重点培育与示范单位名录。
+                            </div>
+                            <div style="font-size: 11px; color: #64748b;">官方查询：www.ciecc.gov.cn</div>
+                        </div>
+                    </div>
+
+                    <button class="carousel-btn next" onclick="moveCarousel(1)">❯</button>
+                </div>
+
+                <!-- 下方文字联动 indicator -->
+                <div class="carousel-indicators">
+                    <span class="indicator-item" id="ind-0" onclick="setCarousel(0)">汽车流通企业信用评价</span>
+                    <span class="indicator-item active" id="ind-1" onclick="setCarousel(1)">汽车流通企业信用认证</span>
+                    <span class="indicator-item" id="ind-2" onclick="setCarousel(2)">信用示范单位认证</span>
+                </div>
+            </div>
+
+            <!-- 完整企业详细介绍与档案（两列排版） -->
+            <div class="company-detail-grid">
+                <!-- 左列：详细介绍 + 工商档案 -->
+                <div class="detail-card">
+                    <div class="section-h3">
+                        <span>🏢 企业基本档案与资质</span>
+                        <span style="font-size: 12px; font-weight: normal; color: #16a34a; background:#f0fdf4; padding:2px 8px; border-radius:4px;">工商全量匹配</span>
+                    </div>
+
+                    <table class="info-table">
+                        <tr>
+                            <td class="label">企业全称</td>
+                            <td class="value" id="info-full-name">--</td>
+                        </tr>
+                        <tr>
+                            <td class="label">信用代码</td>
+                            <td class="value" id="info-code">--</td>
+                        </tr>
+                        <tr>
+                            <td class="label">法定代表人</td>
+                            <td class="value" id="info-legal">--</td>
+                        </tr>
+                        <tr>
+                            <td class="label">注册资本</td>
+                            <td class="value" id="info-capital">--</td>
+                        </tr>
+                        <tr>
+                            <td class="label">成立时间</td>
+                            <td class="value" id="info-establish">--</td>
+                        </tr>
+                        <tr>
+                            <td class="label">经营地址</td>
+                            <td class="value" id="info-address">--</td>
+                        </tr>
+                    </table>
+
+                    <div class="section-h3" style="margin-top: 30px;">
+                        <span>📖 企业深度简介</span>
+                    </div>
+                    <p class="desc-p" id="info-desc-1">--</p>
+                    <p class="desc-p" id="info-desc-2">--</p>
+
+                    <!-- 【修改后】企业园区/办公大楼实景照片 -->
+                    <div class="company-photo-container" style="margin-top: 20px; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; position: relative;">
+                        <img id="info-photo" class="company-photo" src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80" alt="企业办公大楼实景" style="width: 100%; height: 240px; object-fit: cover; display: block;">
+                        <div class="photo-caption" style="position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0, 0, 0, 0.75)); color: #ffffff; padding: 24px 16px 12px 16px; font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
+                            <span>🏢 企业实景实拍 · 公司办公大楼/园区外景</span>
+                            <span style="font-size: 11px; opacity: 0.8;">CIECC 线下核验实查</span>
+                        </div>
+                    </div>
+
+                    <div class="section-h3" style="margin-top: 30px;">
+                        <span>✨ 认证服务优势标签</span>
+                    </div>
+                    <div class="tag-group" id="info-tags">
+                        <!-- 动态渲染标签 -->
+                    </div>
+                </div>
+
+                <!-- 右列：官方网址与联系方式 -->
+                <div style="display: flex; flex-direction: column; gap: 24px;">
+                    <div class="detail-card">
+                        <div class="section-h3">🌐 官方服务入口</div>
+                        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">经 CIECC 安全认证的企业官方网站/车源平台：</div>
+                        <a href="#" id="info-web-url" target="_blank" style="font-size: 15px; font-weight: 700; color: var(--primary-color); word-break: break-all; text-decoration: none;">-- ↗</a>
+                        <div style="margin-top: 16px; padding: 12px; background: #f8fafc; border-radius: 8px; font-size: 12px; color: #64748b; line-height: 1.5;">
+                            🔒 安全提示：该企业网站已向 CIECC 平台备案，支持线上车辆档案查询与真实车源预约。
+                        </div>
+                    </div>
+
+                    <div class="detail-card">
+                        <div class="section-h3">🛡️ 信用评级综合报告</div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                            <span style="font-size: 14px; color: var(--text-muted);">履约能力：</span>
+                            <span style="font-weight: bold; color: #16a34a;">极优 (98/100)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                            <span style="font-size: 14px; color: var(--text-muted);">车辆检测合规率：</span>
+                            <span style="font-weight: bold; color: #16a34a;">100%</span>
+                        </div>
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                            <span style="font-size: 14px; color: var(--text-muted);">售后保障响应：</span>
+                            <span style="font-weight: bold; color: #16a34a;">＜ 15分钟</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 3. 完美还原真实样式的培训证书展示页 ================= -->
+        <section id="training-result-view" class="view-page">
+            <div class="nav-back-bar">
+                <button class="btn-back" onclick="showView('search-view')">← 返回重新查询</button>
+                <span style="font-size: 13px; color: var(--text-muted);">国家级人才技能培训数据库：<strong style="color:#16a34a;">已校验（电子凭证备案）</strong></span>
+            </div>
+
+            <div class="cert-display-section">
+                <div class="cert-section-title">
+                    <span>个人资质认证证书</span>
+                </div>
+
+                <!-- 真实证书画板 (1:1 还原样板) -->
+                <div class="real-cert-paper">
+                    <div class="cert-inner-frame">
+                        <div class="cert-top-no">证书编号：<span id="real-cert-no">T12022001977</span></div>
+                        
+                        <!-- CIECC 标志 -->
+                        <svg class="cert-header-logo" viewBox="0 0 100 100" fill="none">
+                            <circle cx="50" cy="50" r="44" stroke="#0042a5" stroke-width="7"/>
+                            <ellipse cx="50" cy="50" rx="44" ry="20" stroke="#0042a5" stroke-width="6"/>
+                            <ellipse cx="50" cy="50" rx="20" ry="44" stroke="#0042a5" stroke-width="6"/>
+                            <line x1="6" y1="50" x2="94" y2="50" stroke="#0042a5" stroke-width="7"/>
+                        </svg>
+                        <div class="cert-agency-name">中国国际电子商务中心</div>
+                        
+                        <div class="cert-main-title">证 书</div>
+
+                        <div class="cert-issue-date">发证日期：<span id="real-cert-date">2026年6月6日</span></div>
+
+                        <div class="cert-main-content">
+                            <span class="cert-highlight-text" id="real-trainee-name">李明</span> 于 <span class="cert-highlight-text" id="real-train-period">2026年5月6日至6月5日</span> 参加中国国际电子商务中心举办的 <span class="cert-highlight-text" id="real-course-name">数字电商应用技能培训</span>，经考核合格，具备 <span class="cert-highlight-text" id="real-skill-name">数字电商应用技能（汽车电商方向）</span>。
+                        </div>
+
+                        <!-- 底部二维码与公章 -->
+                        <div class="cert-bottom-row">
+                            <div class="cert-qr-box">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CIECC-T12022001977" alt="二维码">
+                            </div>
+
+                            <!-- 红色印章 -->
+                            <div class="cert-red-seal">
+                                <div class="seal-text-top">中国国际电子商务中心</div>
+                                <div class="seal-star">★</div>
+                                <div class="seal-text-bottom">培训专用章</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 24px; font-size: 16px; font-weight: 700; color: #1e293b;" id="bottom-course-label">
+                    数字电商应用技能培训（汽车电商方向）
+                </div>
+            </div>
+
+            <!-- 学员详细资料卡片 -->
+            <div class="trainee-profile-card">
+                <div class="section-h3">
+                    <span>👤 获得者档案明细</span>
+                    <span style="font-size: 12px; font-weight: normal; color: #16a34a; background:#f0fdf4; padding:2px 8px; border-radius:4px;">防伪打码保护</span>
+                </div>
+                <table class="info-table">
+                    <tr>
+                        <td class="label">学员姓名</td>
+                        <td class="value" id="profile-name">李明</td>
+                        <td class="label">证书类型</td>
+                        <td class="value">专业技能培训认证</td>
+                    </tr>
+                    <tr>
+                        <td class="label">证书编号</td>
+                        <td class="value" id="profile-cert-no" >T12022001977</td>
+                        <td class="label">身份证号</td>
+                        <td class="value">1101051995******15</td>
+                    </tr>
+                    <tr>
+                        <td class="label">考核结果</td>
+                        <td class="value" style="color:#16a34a;">合格（已准予结业）</td>
+                        <td class="label">培训机构</td>
+                        <td class="value" colspan="3">中国国际电子商务中心培训部</td>
+                    </tr>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // 模拟高维度数据库
+        const mockDatabase = {
+            credit: {
+                "示例二手车有限公司": {
+                    companyName: "示例二手车有限公司",
+                    creditCode: "91310000X123456789",
+                    legalPerson: "张建国",
+                    capital: "5,000 万元人民币 (实缴)",
+                    establishDate: "2018年06月18日",
+                    address: "北京市朝阳区汽车园区路 88 号示范展厅",
+                    website: "https://www.example-usedcar.com",
+                    desc1: "示例二手车有限公司成立于2018年，是国内领先的数字化二手车交易服务商与信用示范单位。公司拥有超 30,000 平方米的线下标准化现代化展厅，常年备有优质现车 800 余台，涵盖豪华车、新能源汽车、合资精品车等全系列车型。",
+                    desc2: "公司全线引入 CIECC 车辆检测评估标准，所有在售车辆均通过 354 项国家级专业检测，杜绝事故车、火烧车、水泡车。建立有完善的售后保障体系，提供“7天无理由退换”及“1年或2万公里全国联保”服务。",
+                    photoUrl: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80",
+                    tags: ["CIECC 认证", "AAA级信用", "354项检测", "7天退换", "全国联保", "线下大展厅"],
+                    certNo: "CIECC-CR-20260318"
+                }
+            },
+            training: {
+                "T12022001977": {
+                    certNo: "T12022001977",
+                    name: "李明",
+                    period: "2026年5月6日至6月5日",
+                    course: "数字电商应用技能培训",
+                    skill: "数字电商应用技能（汽车电商方向）",
+                    date: "2026年6月6日"
+                }
+            }
+        };
+
+        // 视图切换
+        function showView(viewId) {
+            document.querySelectorAll('.view-page').forEach(page => page.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            document.getElementById('errorToast').style.display = 'none';
+        }
+
+        function switchTab(type) {
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            if (type === 'credit') {
+                tabBtns[0].classList.add('active'); tabBtns[1].classList.remove('active');
+                document.getElementById('credit-form').style.display = 'block';
+                document.getElementById('training-form').style.display = 'none';
+            } else {
+                tabBtns[1].classList.add('active'); tabBtns[0].classList.remove('active');
+                document.getElementById('credit-form').style.display = 'none';
+                document.getElementById('training-form').style.display = 'block';
+            }
+        }
+
+        // 3D 轮播
+        let currentCarouselIndex = 1;
+        function updateCarouselUI() {
+            const cards = [document.getElementById('card-0'), document.getElementById('card-1'), document.getElementById('card-2')];
+            const indicators = [document.getElementById('ind-0'), document.getElementById('ind-1'), document.getElementById('ind-2')];
+
+            cards.forEach((card, i) => {
+                card.className = 'carousel-card';
+                indicators[i].classList.remove('active');
+
+                if (i === currentCarouselIndex) {
+                    card.classList.add('center');
+                    indicators[i].classList.add('active');
+                } else if (i === (currentCarouselIndex + 2) % 3) {
+                    card.classList.add('left');
+                } else {
+                    card.classList.add('right');
+                }
+            });
+        }
+
+        function moveCarousel(direction) {
+            currentCarouselIndex = (currentCarouselIndex + direction + 3) % 3;
+            updateCarouselUI();
+        }
+
+        function setCarousel(index) {
+            currentCarouselIndex = index;
+            updateCarouselUI();
+        }
+
+        // 搜索处理
+        function handleSearch(type) {
+            const errorToast = document.getElementById('errorToast');
+            errorToast.style.display = 'none';
+
+            if (type === 'credit') {
+                const keyword = document.getElementById('creditInput').value.trim();
+                const data = mockDatabase.credit[keyword];
+
+                if (data) {
+                    // 渲染轮播内牌匾信息
+                    document.getElementById('plaque-company-name').innerText = "企业名称：" + data.companyName;
+                    document.getElementById('plaque-cert-no').innerText = data.certNo;
+
+                    // 渲染全量企业档案
+                    document.getElementById('info-full-name').innerText = data.companyName;
+                    document.getElementById('info-code').innerText = data.creditCode;
+                    document.getElementById('info-legal').innerText = data.legalPerson;
+                    document.getElementById('info-capital').innerText = data.capital;
+                    document.getElementById('info-establish').innerText = data.establishDate;
+                    document.getElementById('info-address').innerText = data.address;
+
+                    document.getElementById('info-desc-1').innerText = data.desc1;
+                    document.getElementById('info-desc-2').innerText = data.desc2;
+                    
+                    const webLink = document.getElementById('info-web-url');
+                    webLink.innerText = data.website + " ↗";
+                    webLink.href = data.website;
+
+                    const tagBox = document.getElementById('info-tags');
+                    tagBox.innerHTML = data.tags.map(tag => `<span class="tag-pill">${tag}</span>`).join('');
+
+                    showView('credit-result-view');
+                    setCarousel(1);
+                } else {
+                    showError("该企业不存在或尚未在 CIECC 平台登记信用证书信息。");
+                }
+            } else if (type === 'training') {
+                const keyword = document.getElementById('trainingInput').value.trim();
+                const data = mockDatabase.training[keyword];
+
+                if (data) {
+                    document.getElementById('real-cert-no').innerText = data.certNo;
+                    document.getElementById('profile-cert-no').innerText = data.certNo; // 关联渲染档案里的证书编号
+                    document.getElementById('real-trainee-name').innerText = data.name;
+                    document.getElementById('profile-name').innerText = data.name;
+                    document.getElementById('real-train-period').innerText = data.period;
+                    document.getElementById('real-course-name').innerText = data.course;
+                    document.getElementById('real-skill-name').innerText = data.skill;
+                    document.getElementById('real-cert-date').innerText = data.date;
+                    document.getElementById('bottom-course-label').innerText = data.skill;
+
+                    showView('training-result-view');
+                } else {
+                    showError("该证书编号不存在，请核对后重试（测试编号：T12022001977）。");
+                }
+            }
+        }
+
+        function showError(msg) {
+            const errorToast = document.getElementById('errorToast');
+            errorToast.innerText = "❌ " + msg;
+            errorToast.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
